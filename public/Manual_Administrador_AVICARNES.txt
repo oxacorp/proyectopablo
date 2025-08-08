@@ -1,0 +1,185 @@
+
+===============================================
+MANUAL DE USO - PANEL DE ADMINISTRADOR AVICARNES
+SISTEMA DE SORTEO NAVIDEÑO
+===============================================
+
+INFORMACIÓN DE ACCESO:
+- CLAVE DE ADMINISTRADOR: AVIC2024
+- HORARIO DE ACCESO: 9:00 PM - 7:00 AM únicamente
+- URL: [URL_DE_LA_APLICACION]/admin
+
+===============================================
+FUNCIONALIDADES PRINCIPALES
+===============================================
+
+1. CÓDIGOS DE COMPRA DIARIOS
+   ──────────────────────────────
+   
+   ¿Qué es?
+   Un código único que debe generarse cada día para que los clientes 
+   puedan registrar sus compras del mismo día.
+   
+   ¿Cómo funciona?
+   - Genere un código único cada día (ej: AVIC040825)
+   - Los clientes solo pueden registrar compras con el código del mismo día
+   - Todos los clientes pueden usar el mismo código diario
+   - El código expira automáticamente al final del día
+   
+   Pasos a seguir:
+   1. Ingrese al panel de administración
+   2. Vaya a la pestaña "Códigos Diarios"
+   3. Ingrese un código único (recomendado: AVIC + fecha)
+   4. Haga clic en "Generar"
+   5. Comunique este código a todos los vendedores
+   
+   IMPORTANTE: 
+   - Debe generar un código CADA DÍA antes de abrir el negocio
+   - Todos los vendedores deben conocer el código del día
+   - Los clientes NO pueden registrar compras sin este código
+
+2. GESTIÓN DE PRODUCTOS DE LA RULETA
+   ─────────────────────────────────────
+   
+   ¿Qué es?
+   Los premios instantáneos que pueden ganar los clientes al girar la ruleta.
+   
+   Tipos de productos:
+   - PRODUCTO: Artículos físicos (pierna de pollo, funda de leche, etc.)
+   - DESCUENTO: Porcentajes de descuento (10%, 20%, etc.)
+   - CUPÓN: Vales o cupones especiales
+   
+   Pasos para agregar productos:
+   1. Vaya a la pestaña "Productos Ruleta"
+   2. Complete el formulario:
+      - Nombre del producto
+      - Tipo (Producto/Descuento/Cupón)
+      - Descripción (opcional)
+      - Probabilidad (1.0 = normal, 2.0 = más probable)
+   3. Haga clic en "Agregar a Ruleta"
+   
+   Pasos para eliminar productos:
+   1. Encuentre el producto en la lista
+   2. Haga clic en el ícono de papelera
+   3. Confirme la eliminación
+
+3. CONFIGURACIÓN DEL GRAN PREMIO NAVIDEÑO
+   ──────────────────────────────────────────
+   
+   ¿Qué es?
+   El premio mayor que se entrega al cliente con más compras del año.
+   
+   Configuraciones disponibles:
+   - Título del premio
+   - Descripción detallada
+   - Fecha de entrega
+   - Activar/desactivar el sorteo general
+   
+   Pasos para configurar:
+   1. Vaya a la pestaña "Gran Premio"
+   2. Modifique los campos según necesite
+   3. Haga clic en "Actualizar Configuración"
+
+===============================================
+RUTINA DIARIA RECOMENDADA
+===============================================
+
+CADA MAÑANA (antes de abrir):
+1. Ingrese al panel de administración
+2. Genere el código del día
+3. Comunique el código a todos los vendedores
+4. Verifique que la ruleta tenga productos suficientes
+
+SEMANALMENTE:
+1. Revise los productos de la ruleta
+2. Agregue nuevos productos si es necesario
+3. Verifique la configuración del gran premio
+
+===============================================
+INSTRUCCIONES PARA VENDEDORES
+===============================================
+
+Los vendedores deben:
+1. Conocer el código del día
+2. Informar a los clientes que solo pueden registrar compras 
+   el mismo día con el código válido
+3. Explicar que necesitan:
+   - Código del día (proporcionado por el vendedor)
+   - Código único de su compra
+   - Valor mínimo $15
+   - Estar registrados como clientes
+
+===============================================
+MENSAJES PARA CLIENTES
+===============================================
+
+Mensaje para informar el código del día:
+"¡Buenos días! El código para registrar sus compras de hoy es: [CÓDIGO]. 
+Recuerden que solo pueden registrar compras el mismo día con este código. 
+¡No olviden participar en nuestro sorteo navideño!"
+
+Mensaje de cierre del día:
+"¡Gracias por sus compras de hoy! El código de hoy ya no será válido. 
+Mañana tendremos un nuevo código para sus nuevas compras."
+
+===============================================
+SOLUCIÓN DE PROBLEMAS COMUNES
+===============================================
+
+PROBLEMA: "No puedo acceder al panel"
+SOLUCIÓN: Verifique que sea entre 9 PM y 7 AM, y use la clave AVIC2024
+
+PROBLEMA: "Los clientes no pueden registrar compras"
+SOLUCIÓN: Verifique que haya generado el código del día
+
+PROBLEMA: "Error al generar código"
+SOLUCIÓN: Asegúrese de usar un código único, diferente al de días anteriores
+
+PROBLEMA: "La ruleta no muestra premios"
+SOLUCIÓN: Verifique que tenga productos activos en la sección "Productos Ruleta"
+
+===============================================
+SEGURIDAD Y RESPALDOS
+===============================================
+
+- Nunca comparta la clave de administrador AVIC2024
+- Solo acceda desde dispositivos seguros
+- Los datos se respaldan automáticamente
+- En caso de problemas técnicos, contacte al desarrollador
+
+===============================================
+ESTADÍSTICAS IMPORTANTES
+===============================================
+
+El sistema registra automáticamente:
+- Número total de clientes registrados
+- Compras realizadas por día/semana/mes
+- Productos más ganados en la ruleta
+- Cliente con más compras (candidato al gran premio)
+
+===============================================
+CONTACTO Y SOPORTE
+===============================================
+
+Para asistencia técnica o problemas con el sistema:
+- Descripción detallada del problema
+- Hora y fecha cuando ocurrió
+- Pasos que realizó antes del problema
+
+===============================================
+TÉRMINOS Y CONDICIONES DEL SORTEO
+===============================================
+
+- Sorteo válido hasta el 31 de diciembre de 2024
+- Una participación en la ruleta cada 24 horas por cliente
+- Compra mínima requerida: $15
+- Gran premio se otorga al cliente con más compras verificadas
+- AVICARNES se reserva el derecho de modificar las reglas
+
+===============================================
+
+© 2024 AVICARNES - Sistema de Sorteo Navideño
+Todos los derechos reservados.
+
+Versión del Manual: 1.0
+Fecha de creación: Agosto 2024

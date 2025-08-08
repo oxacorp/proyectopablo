@@ -1,0 +1,187 @@
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+    output = "/home/ubuntu/avicarnes_sorteo/app/node_modules/.prisma/client"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// Modelos para la aplicación de sorteo AVICARNES
+
+model Cliente {
+  id              String   @id @default(cuid())
+  nombre          String
+  telefono        String
+  cedula          String   @unique
+  email           String?
+  fechaCreacion   DateTime @default(now())
+  ultimaParticipacion DateTime?
+  compras         Compra[]
+  participaciones ParticipacionRuleta[]
+  
+  @@map("clientes")
+}
+
+model Sucursal {
+  id        String  @id @default(cuid())
+  nombre    String
+  direccion String
+  activa    Boolean @default(true)
+  compras   Compra[]
+  
+  @@map("sucursales")
+}
+
+model Compra {
+  id                String      @id @default(cuid())
+  codigo            String      @unique
+  valor             Float
+  canal             CanalCompra
+  clienteId         String
+  sucursalId        String?
+  fechaCreacion     DateTime    @default(now())
+  verificada        Boolean     @default(false)
+  
+  cliente   Cliente   @relation(fields: [clienteId], references: [id])
+  sucursal  Sucursal? @relation(fields: [sucursalId], references: [id])
+  
+  @@map("compras")
+}
+
+model ProductoRuleta {
+  id               String                @id @default(cuid())
+  nombre           String
+  tipo             TipoProducto
+  descripcion      String?
+  precio           Float?                @default(0)
+  activo           Boolean               @default(true)
+  probabilidad     Float                 @default(1.0)
+  fechaCreacion    DateTime              @default(now())
+  participaciones  ParticipacionRuleta[]
+  
+  @@map("productos_ruleta")
+}
+
+model ParticipacionRuleta {
+  id             String         @id @default(cuid())
+  clienteId      String?
+  productoId     String
+  codigoUsado    String?
+  fechaGanador   DateTime       @default(now())
+  reclamado      Boolean        @default(false)
+  fechaReclamo   DateTime?
+  
+  cliente  Cliente?       @relation(fields: [clienteId], references: [id])
+  producto ProductoRuleta @relation(fields: [productoId], references: [id])
+  
+  @@map("participaciones_ruleta")
+}
+
+model CodigoCompraValido {
+  id            String   @id @default(cuid())
+  codigo        String   @unique
+  fechaCreacion DateTime @default(now())
+  utilizado     Boolean  @default(false)
+  fechaUso      DateTime?
+  
+  @@map("codigos_compra_validos")
+}
+
+model CodigoCompraDiario {
+  id             String   @id @default(cuid())
+  codigo         String   @unique
+  fecha          DateTime @default(now())
+  activo         Boolean  @default(true)
+  fechaCreacion  DateTime @default(now())
+  creadoPor      String   @default("admin")
+  
+  @@map("codigos_compra_diarios")
+}
+
+model ConfiguracionSorteo {
+  id                     String   @id @default(cuid())
+  tituloSorteo           String   @default("¡Gran Sorteo Navideño AVICARNES!")
+  nombreSorteo           String   @default("Gran Sorteo Navideño")
+  nombreMarca            String   @default("AVICARNES")
+  logoUrl                String   @default("/Logo_Avicarnes.png")
+  fechaInicioSorteo      DateTime @default("2024-12-01T00:00:00.000Z")
+  fechaFinSorteo         DateTime @default("2024-12-31T23:59:59.000Z")
+  fechaValidezSorteo     DateTime @default("2024-12-31T23:59:59.000Z")
+  premioNavidenoTitulo   String   @default("Cena Navideña Completa")
+  premioNavidenoDesc     String   @default("El cliente que acumule el mayor número de compras durante todo el año se llevará una cena navideña completa valorada en más de $200")
+  premiosIncluidos       String   @default("Pavo Navideño Premium,Pernil Especial,Ensalada Premium,Pan de Jamón,Quesos Selectos,Postres Navideños")
+  fechaEntregaPremio     DateTime @default("2024-12-23T00:00:00.000Z")
+  sorteoActivo           Boolean  @default(true)
+  fechaActualizacion     DateTime @updatedAt
+  actualizadoPor         String   @default("admin")
+  
+  @@map("configuracion_sorteo")
+}
+
+model ConfiguracionAdmin {
+  id                 String   @id @default(cuid())
+  password           String   @default("AVIC2024")
+  fechaCreacion      DateTime @default(now())
+  fechaActualizacion DateTime @updatedAt
+  
+  @@map("configuracion_admin")
+}
+
+enum CanalCompra {
+  WHATSAPP
+  SUCURSAL
+}
+
+enum TipoProducto {
+  PRODUCTO
+  DESCUENTO
+  CUPON
+}

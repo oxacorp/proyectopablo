@@ -1,0 +1,1083 @@
+
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Badge } from '@/components/ui/badge'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { 
+  Settings, 
+  Key, 
+  Gift, 
+  Calendar, 
+  Plus, 
+  Trash2, 
+  Eye, 
+  EyeOff,
+  Clock,
+  Shield,
+  FileText,
+  Download,
+  Crown,
+  Edit3,
+  Save,
+  AlertTriangle,
+  CheckCircle2
+} from 'lucide-react'
+import { motion } from 'framer-motion'
+import { toast } from '@/hooks/use-toast'
+import { AdminConfiguracionMejorada } from '@/components/admin-configuracion-mejorada'
+
+interface CodigoDiario {
+  id: string
+  codigo: string
+  fecha: string
+  activo: boolean
+}
+
+interface ProductoRuleta {
+  id: string
+  nombre: string
+  tipo: 'PRODUCTO' | 'DESCUENTO' | 'CUPON'
+  descripcion?: string
+  activo: boolean
+  probabilidad: number
+}
+
+interface ConfiguracionSorteo {
+  id: string
+  tituloSorteo: string
+  fechaValidezSorteo: string
+  premioNavidenoTitulo: string
+  premioNavidenoDesc: string
+  premiosIncluidos: string
+  fechaEntregaPremio: string
+  sorteoActivo: boolean
+}
+
+export default function AdminPage() {
+  const router = useRouter()
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [password, setPassword] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
+  
+  // Estados para los datos
+  const [codigosDiarios, setCodigosDiarios] = useState<CodigoDiario[]>([])
+  const [productosRuleta, setProductosRuleta] = useState<ProductoRuleta[]>([])
+  const [configuracion, setConfiguracion] = useState<ConfiguracionSorteo | null>(null)
+  
+  // Estados para formularios
+  const [nuevoCodigo, setNuevoCodigo] = useState('')
+  const [nuevoProducto, setNuevoProducto] = useState({
+    nombre: '',
+    tipo: 'PRODUCTO' as const,
+    descripcion: '',
+    probabilidad: 1.0
+  })
+
+  // Estado para edición de productos
+  const [productoEditando, setProductoEditando] = useState<ProductoRuleta | null>(null)
+  const [dialogEditOpen, setDialogEditOpen] = useState(false)
+
+  useEffect(() => {
+    // Cargar datos iniciales si está autenticado
+    if (isAuthenticated) {
+      cargarDatos()
+    }
+  }, [isAuthenticated])
+
+  const handleLogin = async () => {
+    if (password !== 'AVIC2024') {
+      setError('Clave incorrecta')
+      return
+    }
+
+    setIsAuthenticated(true)
+    setError('')
+    await cargarDatos()
+  }
+
+  const cargarDatos = async () => {
+    setIsLoading(true)
+    try {
+      // Cargar códigos diarios
+      const respuestaCodigos = await fetch('/api/admin/codigos-diarios')
+      if (respuestaCodigos.ok) {
+        const datos = await respuestaCodigos.json()
+        setCodigosDiarios(datos)
+      }
+
+      // Cargar productos de la ruleta
+      const respuestaProductos = await fetch('/api/admin/productos-ruleta')
+      if (respuestaProductos.ok) {
+        const datos = await respuestaProductos.json()
+        setProductosRuleta(datos)
+      }
+
+      // Cargar configuración
+      const respuestaConfig = await fetch('/api/admin/configuracion')
+      if (respuestaConfig.ok) {
+        const datos = await respuestaConfig.json()
+        setConfiguracion(datos)
+      }
+    } catch (error) {
+      console.error('Error cargando datos:', error)
+      toast({
+        title: "Error",
+        description: "No se pudieron cargar los datos",
+        variant: "destructive"
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const generarCodigoDiario = async () => {
+    if (!nuevoCodigo.trim()) {
+      setError('Ingrese un código válido')
+      return
+    }
+
+    setIsLoading(true)
+    try {
+      const respuesta = await fetch('/api/admin/codigos-diarios', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ codigo: nuevoCodigo })
+      })
+
+      if (respuesta.ok) {
+        toast({
+          title: "✅ Éxito",
+          description: "Código diario generado correctamente"
+        })
+        setNuevoCodigo('')
+        await cargarDatos()
+      } else {
+        const error = await respuesta.json()
+        setError(error.message || 'Error al generar código')
+      }
+    } catch (error) {
+      console.error('Error:', error)
+      setError('Error de conexión')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const agregarProductoRuleta = async () => {
+    if (!nuevoProducto.nombre.trim()) {
+      setError('Ingrese un nombre para el producto')
+      return
+    }
+
+    setIsLoading(true)
+    try {
+      const respuesta = await fetch('/api/admin/productos-ruleta', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(nuevoProducto)
+      })
+
+      if (respuesta.ok) {
+        toast({
+          title: "✅ Éxito",
+          description: "Producto agregado a la ruleta"
+        })
+        setNuevoProducto({
+          nombre: '',
+          tipo: 'PRODUCTO',
+          descripcion: '',
+          probabilidad: 1.0
+        })
+        await cargarDatos()
+      } else {
+        const error = await respuesta.json()
+        setError(error.message || 'Error al agregar producto')
+      }
+    } catch (error) {
+      console.error('Error:', error)
+      setError('Error de conexión')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const eliminarProducto = async (id: string) => {
+    if (!confirm('¿Está seguro de eliminar este producto de la ruleta?')) return
+
+    setIsLoading(true)
+    try {
+      const respuesta = await fetch(`/api/admin/productos-ruleta/${id}`, {
+        method: 'DELETE'
+      })
+
+      if (respuesta.ok) {
+        toast({
+          title: "✅ Producto eliminado",
+          description: "El producto ha sido removido de la ruleta"
+        })
+        await cargarDatos()
+      } else {
+        toast({
+          title: "❌ Error",
+          description: "No se pudo eliminar el producto",
+          variant: "destructive"
+        })
+      }
+    } catch (error) {
+      console.error('Error:', error)
+      setError('Error al eliminar producto')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const editarProducto = (producto: ProductoRuleta) => {
+    setProductoEditando({ ...producto })
+    setDialogEditOpen(true)
+  }
+
+  const guardarEdicionProducto = async () => {
+    if (!productoEditando || !productoEditando.nombre.trim()) return
+
+    setIsLoading(true)
+    try {
+      const respuesta = await fetch(`/api/admin/productos-ruleta/${productoEditando.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nombre: productoEditando.nombre,
+          tipo: productoEditando.tipo,
+          descripcion: productoEditando.descripcion,
+          probabilidad: productoEditando.probabilidad
+        })
+      })
+
+      if (respuesta.ok) {
+        toast({
+          title: "✅ Producto actualizado",
+          description: "Los cambios han sido guardados"
+        })
+        setDialogEditOpen(false)
+        setProductoEditando(null)
+        await cargarDatos()
+      } else {
+        toast({
+          title: "❌ Error",
+          description: "No se pudo actualizar el producto",
+          variant: "destructive"
+        })
+      }
+    } catch (error) {
+      console.error('Error:', error)
+      toast({
+        title: "❌ Error",
+        description: "Error de conexión",
+        variant: "destructive"
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const actualizarConfiguracion = async () => {
+    if (!configuracion) return
+
+    setIsLoading(true)
+    try {
+      const respuesta = await fetch('/api/admin/configuracion', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(configuracion)
+      })
+
+      if (respuesta.ok) {
+        const datosActualizados = await respuesta.json()
+        setConfiguracion(datosActualizados)
+        toast({
+          title: "✅ Configuración actualizada",
+          description: "Los cambios han sido guardados exitosamente"
+        })
+      } else {
+        toast({
+          title: "❌ Error",
+          description: "No se pudo actualizar la configuración",
+          variant: "destructive"
+        })
+      }
+    } catch (error) {
+      console.error('Error:', error)
+      setError('Error al actualizar configuración')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const descargarManual = () => {
+    const manual = `
+MANUAL DE USO - PANEL DE ADMINISTRADOR AVICARNES
+================================================================
+
+🔐 CLAVE DE ACCESO: AVIC2024
+🕐 ACCESO: Disponible 24/7 para el administrador
+
+=== FUNCIONALIDADES PRINCIPALES ===
+
+1. 🔑 CÓDIGOS DE COMPRA DIARIOS
+   • Genere un código único cada día para que los clientes participen
+   • Los códigos solo pueden generarse entre 9:00 PM y 7:00 AM
+   • Cada código es válido para todos los clientes el mismo día
+   • Los vendedores deben informar este código a los clientes
+   • Los clientes usan este código para girar la ruleta
+
+2. 🎁 GESTIÓN DE PRODUCTOS DE LA RULETA
+   • Agregue nuevos productos, descuentos y cupones
+   • Edite productos existentes (nombre, descripción, probabilidad)
+   • Elimine productos que ya no desee ofrecer
+   • Configure la probabilidad de cada premio (1.0 = normal, 2.0 = doble)
+   • Los cambios se reflejan inmediatamente en la ruleta
+
+3. ⚙️ CONFIGURACIÓN DEL SORTEO
+   • Modifique el título principal del sorteo
+   • Establezca fechas de validez del sorteo
+   • Active/desactive el sorteo completo
+
+4. 👑 CONFIGURACIÓN DEL GRAN PREMIO NAVIDEÑO
+   • Modifique el título y descripción del premio navideño
+   • Liste los premios incluidos (separados por comas)
+   • Establezca la fecha de entrega del gran premio
+
+=== INSTRUCCIONES IMPORTANTES ===
+
+⚠️  CÓDIGOS DIARIOS:
+   • Solo generables entre 9:00 PM y 7:00 AM
+   • Use códigos fáciles de recordar (ej: AVIC040825)
+   • Informe el código a TODOS los vendedores cada día
+   • El código sirve para participar en la ruleta, NO para registrar compras
+
+🎯 PRODUCTOS DE LA RULETA:
+   • Mínimo recomendado: 6 productos para mejor experiencia visual
+   • Máximo recomendado: 12 productos para legibilidad
+   • Use nombres cortos y claros
+   • Ajuste probabilidades según disponibilidad de premios
+   • Revise regularmente el inventario de premios
+
+📊 CONFIGURACIÓN:
+   • Mantenga actualizada la información del gran premio
+   • Revise fechas periódicamente
+   • El sorteo debe estar activo para que funcione la aplicación
+
+💡 MEJORES PRÁCTICAS:
+   • Genere códigos diarios consistentemente
+   • Mantenga variedad en los productos de la ruleta
+   • Comunique cambios al personal de ventas
+   • Monitoree la participación de clientes
+
+=== SOLUCIÓN DE PROBLEMAS ===
+
+❓ ¿No puedo generar códigos?
+   → Verifique que sea entre 9:00 PM y 7:00 AM
+
+❓ ¿Los cambios no se reflejan?
+   → Presione "Actualizar Configuración" después de hacer cambios
+
+❓ ¿Clientes no pueden participar?
+   → Verifique que haya un código activo del día
+
+=== SOPORTE ===
+Para asistencia técnica, contacte al desarrollador del sistema.
+
+© 2024 AVICARNES - Sistema de Sorteo Navideño
+Versión 2.0 - Panel de Administración Completo
+    `
+    
+    const blob = new Blob([manual], { type: 'text/plain' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'Manual_Completo_Administrador_AVICARNES.txt'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-red-50 via-yellow-50 to-red-100">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <Card className="w-full max-w-md shadow-2xl border-0">
+            <CardHeader className="text-center bg-gradient-to-r from-red-600 to-yellow-500 text-white rounded-t-lg">
+              <Settings className="w-16 h-16 mx-auto mb-4 text-white" />
+              <CardTitle className="text-2xl font-bold">Panel de Administración</CardTitle>
+              <CardDescription className="text-red-100 text-lg">AVICARNES - Sorteo Navideño</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6 p-8">
+              <div>
+                <Label htmlFor="password" className="text-gray-700 font-semibold mb-2 block">
+                  🔐 Clave de Administrador
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Ingrese AVIC2024"
+                    className="pr-12 h-12 text-lg border-2 border-gray-300 focus:border-red-500"
+                    onKeyPress={(e) => e.key === 'Enter' && handleLogin()}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-4"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </Button>
+                </div>
+              </div>
+
+              {error && (
+                <Alert variant="destructive" className="border-red-300">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription className="font-medium">{error}</AlertDescription>
+                </Alert>
+              )}
+
+              <Button 
+                onClick={handleLogin} 
+                className="w-full bg-gradient-to-r from-red-600 to-yellow-500 hover:from-red-700 hover:to-yellow-600 h-12 text-lg font-semibold"
+                disabled={isLoading}
+              >
+                <Key className="w-5 h-5 mr-2" />
+                {isLoading ? 'Verificando...' : 'Acceder al Panel'}
+              </Button>
+
+              <div className="text-center text-sm text-gray-500 bg-gray-50 p-3 rounded-lg">
+                <Shield className="w-4 h-4 inline mr-1" />
+                Acceso restringido solo para administradores autorizados
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <div className="mb-8">
+            <div className="flex items-center justify-between bg-white p-6 rounded-2xl shadow-lg border-0">
+              <div>
+                <h1 className="text-4xl font-bold bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-transparent">
+                  Panel de Administración
+                </h1>
+                <p className="text-gray-600 text-lg">AVICARNES - Gestión del Sorteo Navideño</p>
+              </div>
+              <div className="flex space-x-3">
+                <Button
+                  onClick={descargarManual}
+                  variant="outline"
+                  className="border-blue-500 text-blue-600 hover:bg-blue-50"
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  Manual de Uso
+                </Button>
+                <Badge variant="outline" className="text-green-600 border-green-600 px-4 py-2">
+                  <CheckCircle2 className="w-4 h-4 mr-1" />
+                  Acceso Autorizado
+                </Badge>
+              </div>
+            </div>
+          </div>
+
+          <Tabs defaultValue="codigos" className="space-y-8">
+            <TabsList className="grid w-full grid-cols-4 bg-white shadow-lg rounded-xl p-2 border-0">
+              <TabsTrigger 
+                value="codigos" 
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-blue-600 data-[state=active]:text-white font-semibold"
+              >
+                🔑 Códigos Diarios
+              </TabsTrigger>
+              <TabsTrigger 
+                value="ruleta"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-green-500 data-[state=active]:to-green-600 data-[state=active]:text-white font-semibold"
+              >
+                🎁 Productos Ruleta
+              </TabsTrigger>
+              <TabsTrigger 
+                value="configuracion"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-purple-600 data-[state=active]:text-white font-semibold"
+              >
+                ⚙️ Configuración
+              </TabsTrigger>
+              <TabsTrigger 
+                value="compras"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:to-orange-600 data-[state=active]:text-white font-semibold"
+              >
+                📊 Compras & Ranking
+              </TabsTrigger>
+            </TabsList>
+
+            {/* TAB CÓDIGOS DIARIOS */}
+            <TabsContent value="codigos" className="space-y-6">
+              <Card className="shadow-xl border-0 bg-gradient-to-br from-white to-blue-50">
+                <CardHeader className="bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-t-lg">
+                  <CardTitle className="flex items-center text-2xl">
+                    <Key className="w-6 h-6 mr-3" />
+                    Generar Código Diario
+                  </CardTitle>
+                  <CardDescription className="text-blue-100 text-lg">
+                    Genere un código único para que los clientes participen en la ruleta del día
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6 p-8">
+                  <Alert className="border-blue-200 bg-blue-50">
+                    <Clock className="h-5 w-5 text-blue-600" />
+                    <AlertDescription className="text-blue-800 font-medium">
+                      <strong>⏰ Horario de generación:</strong> Los códigos solo pueden generarse entre 9:00 PM y 7:00 AM. 
+                      Los clientes usan este código para girar la ruleta, NO para registrar compras.
+                    </AlertDescription>
+                  </Alert>
+                  
+                  <div className="flex space-x-4">
+                    <Input
+                      placeholder="Ej: AVIC040825, AVICARNES04AGO, etc."
+                      value={nuevoCodigo}
+                      onChange={(e) => setNuevoCodigo(e.target.value.toUpperCase())}
+                      className="flex-1 h-12 text-lg border-2 border-gray-300 focus:border-blue-500"
+                    />
+                    <Button 
+                      onClick={generarCodigoDiario}
+                      disabled={isLoading}
+                      className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 px-8 h-12"
+                    >
+                      <Plus className="w-5 h-5 mr-2" />
+                      Generar Código
+                    </Button>
+                  </div>
+
+                  {error && (
+                    <Alert variant="destructive">
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="shadow-xl border-0">
+                <CardHeader>
+                  <CardTitle className="text-xl">📋 Códigos Activos Recientes</CardTitle>
+                  <CardDescription>Últimos códigos generados para el sorteo</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {codigosDiarios.length > 0 ? (
+                      codigosDiarios.slice(0, 10).map((codigo) => (
+                        <div 
+                          key={codigo.id}
+                          className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border"
+                        >
+                          <div className="flex items-center space-x-4">
+                            <div className="bg-blue-100 p-2 rounded-lg">
+                              <Key className="w-5 h-5 text-blue-600" />
+                            </div>
+                            <div>
+                              <span className="font-mono font-bold text-lg text-gray-900">{codigo.codigo}</span>
+                              <div className="text-sm text-gray-500">
+                                Generado: {new Date(codigo.fecha).toLocaleDateString('es-ES', {
+                                  weekday: 'long',
+                                  year: 'numeric',
+                                  month: 'long',
+                                  day: 'numeric'
+                                })}
+                              </div>
+                            </div>
+                          </div>
+                          <Badge 
+                            variant={codigo.activo ? "default" : "secondary"}
+                            className={codigo.activo ? "bg-green-500 text-white" : ""}
+                          >
+                            {codigo.activo ? "✅ Activo" : "❌ Inactivo"}
+                          </Badge>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center py-12">
+                        <Key className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+                        <p className="text-gray-500 text-lg">No hay códigos generados aún</p>
+                        <p className="text-gray-400">Genere el primer código para comenzar</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* TAB PRODUCTOS RULETA */}
+            <TabsContent value="ruleta" className="space-y-6">
+              <Card className="shadow-xl border-0 bg-gradient-to-br from-white to-green-50">
+                <CardHeader className="bg-gradient-to-r from-green-600 to-green-700 text-white rounded-t-lg">
+                  <CardTitle className="flex items-center text-2xl">
+                    <Gift className="w-6 h-6 mr-3" />
+                    Agregar Producto a la Ruleta
+                  </CardTitle>
+                  <CardDescription className="text-green-100 text-lg">
+                    Configure los productos, descuentos y cupones disponibles en la ruleta
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6 p-8">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <Label htmlFor="nombre" className="text-gray-700 font-semibold mb-2 block">
+                        🏷️ Nombre del Producto
+                      </Label>
+                      <Input
+                        id="nombre"
+                        value={nuevoProducto.nombre}
+                        onChange={(e) => setNuevoProducto({...nuevoProducto, nombre: e.target.value})}
+                        placeholder="Ej: Pierna de pollo, Descuento 20%, etc."
+                        className="h-12 border-2 border-gray-300 focus:border-green-500"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="tipo" className="text-gray-700 font-semibold mb-2 block">
+                        📦 Tipo de Premio
+                      </Label>
+                      <Select
+                        value={nuevoProducto.tipo}
+                        onValueChange={(value: any) => setNuevoProducto({...nuevoProducto, tipo: value})}
+                      >
+                        <SelectTrigger className="h-12 border-2 border-gray-300 focus:border-green-500">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="PRODUCTO">🥩 Producto</SelectItem>
+                          <SelectItem value="DESCUENTO">💰 Descuento</SelectItem>
+                          <SelectItem value="CUPON">🎟️ Cupón</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="descripcion" className="text-gray-700 font-semibold mb-2 block">
+                      📝 Descripción (Opcional)
+                    </Label>
+                    <Textarea
+                      id="descripcion"
+                      value={nuevoProducto.descripcion}
+                      onChange={(e) => setNuevoProducto({...nuevoProducto, descripcion: e.target.value})}
+                      placeholder="Descripción detallada del premio..."
+                      rows={3}
+                      className="border-2 border-gray-300 focus:border-green-500"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="probabilidad" className="text-gray-700 font-semibold mb-2 block">
+                      🎯 Probabilidad (1.0 = normal, 2.0 = doble probabilidad)
+                    </Label>
+                    <Input
+                      id="probabilidad"
+                      type="number"
+                      step="0.1"
+                      min="0.1"
+                      max="5.0"
+                      value={nuevoProducto.probabilidad}
+                      onChange={(e) => setNuevoProducto({...nuevoProducto, probabilidad: parseFloat(e.target.value) || 1.0})}
+                      className="h-12 border-2 border-gray-300 focus:border-green-500"
+                    />
+                  </div>
+
+                  <Button 
+                    onClick={agregarProductoRuleta} 
+                    disabled={isLoading}
+                    className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 px-8 h-12 text-lg"
+                  >
+                    <Plus className="w-5 h-5 mr-2" />
+                    Agregar a Ruleta
+                  </Button>
+                </CardContent>
+              </Card>
+
+              <Card className="shadow-xl border-0">
+                <CardHeader>
+                  <CardTitle className="text-xl">🎁 Productos Configurados en la Ruleta</CardTitle>
+                  <CardDescription>
+                    Total de productos: <strong>{productosRuleta.length}</strong> | 
+                    Recomendado: 6-12 productos para mejor experiencia visual
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {productosRuleta.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {productosRuleta.map((producto) => (
+                        <motion.div 
+                          key={producto.id} 
+                          initial={{ opacity: 0, scale: 0.9 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          className="border-2 border-gray-200 rounded-xl p-6 bg-gradient-to-br from-white to-gray-50 hover:shadow-lg transition-all duration-300"
+                        >
+                          <div className="flex items-start justify-between mb-4">
+                            <div className="flex-1">
+                              <h4 className="font-bold text-lg text-gray-900 mb-2">{producto.nombre}</h4>
+                              <Badge 
+                                variant="outline" 
+                                className={`mb-3 ${
+                                  producto.tipo === 'PRODUCTO' ? 'border-blue-500 text-blue-700' :
+                                  producto.tipo === 'DESCUENTO' ? 'border-green-500 text-green-700' :
+                                  'border-purple-500 text-purple-700'
+                                }`}
+                              >
+                                {producto.tipo === 'PRODUCTO' ? '🥩' : producto.tipo === 'DESCUENTO' ? '💰' : '🎟️'} {producto.tipo}
+                              </Badge>
+                              {producto.descripcion && (
+                                <p className="text-sm text-gray-600 mb-3 leading-relaxed">{producto.descripcion}</p>
+                              )}
+                              <div className="text-xs text-gray-500 bg-gray-100 rounded-lg p-2">
+                                🎯 Probabilidad: {producto.probabilidad}x
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex space-x-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => editarProducto(producto)}
+                              className="flex-1 border-blue-500 text-blue-600 hover:bg-blue-50"
+                            >
+                              <Edit3 className="w-4 h-4 mr-1" />
+                              Editar
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => eliminarProducto(producto.id)}
+                              className="border-red-500 text-red-600 hover:bg-red-50"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </motion.div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-16">
+                      <Gift className="w-20 h-20 text-gray-400 mx-auto mb-6" />
+                      <h3 className="text-xl font-semibold text-gray-700 mb-2">No hay productos en la ruleta</h3>
+                      <p className="text-gray-500 mb-6">Agregue al menos 6 productos para una mejor experiencia visual</p>
+                      <Button 
+                        onClick={() => setNuevoProducto({...nuevoProducto, nombre: 'Pierna de pollo'})}
+                        className="bg-gradient-to-r from-green-600 to-green-700"
+                      >
+                        <Plus className="w-4 h-4 mr-2" />
+                        Agregar Primer Producto
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* TAB CONFIGURACIÓN */}
+            <TabsContent value="configuracion" className="space-y-6">
+              <AdminConfiguracionMejorada />
+            </TabsContent>
+              {configuracion && (
+                <>
+                  <Card className="shadow-xl border-0 bg-gradient-to-br from-white to-purple-50">
+                    <CardHeader className="bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-t-lg">
+                      <CardTitle className="flex items-center text-2xl">
+                        <Settings className="w-6 h-6 mr-3" />
+                        Configuración General del Sorteo
+                      </CardTitle>
+                      <CardDescription className="text-purple-100 text-lg">
+                        Configure los aspectos generales del sorteo navideño
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6 p-8">
+                      <div>
+                        <Label htmlFor="tituloSorteo" className="text-gray-700 font-semibold mb-2 block">
+                          🎪 Título Principal del Sorteo
+                        </Label>
+                        <Input
+                          id="tituloSorteo"
+                          value={configuracion.tituloSorteo}
+                          onChange={(e) => setConfiguracion({...configuracion, tituloSorteo: e.target.value})}
+                          placeholder="¡Gran Sorteo Navideño AVICARNES!"
+                          className="h-12 text-lg border-2 border-gray-300 focus:border-purple-500"
+                        />
+                      </div>
+
+                      <div>
+                        <Label htmlFor="fechaValidez" className="text-gray-700 font-semibold mb-2 block">
+                          📅 Fecha de Validez del Sorteo
+                        </Label>
+                        <Input
+                          id="fechaValidez"
+                          type="date"
+                          value={configuracion.fechaValidezSorteo.split('T')[0]}
+                          onChange={(e) => setConfiguracion({...configuracion, fechaValidezSorteo: e.target.value + 'T23:59:59.000Z'})}
+                          className="h-12 border-2 border-gray-300 focus:border-purple-500"
+                        />
+                      </div>
+
+                      <div className="flex items-center space-x-3 bg-gray-50 p-4 rounded-xl">
+                        <input
+                          type="checkbox"
+                          id="activo"
+                          checked={configuracion.sorteoActivo}
+                          onChange={(e) => setConfiguracion({...configuracion, sorteoActivo: e.target.checked})}
+                          className="w-5 h-5 text-purple-600"
+                        />
+                        <Label htmlFor="activo" className="text-gray-700 font-semibold text-lg">
+                          ✅ Sorteo Activo (desmarcar para pausar temporalmente)
+                        </Label>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="shadow-xl border-0 bg-gradient-to-br from-white to-yellow-50">
+                    <CardHeader className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white rounded-t-lg">
+                      <CardTitle className="flex items-center text-2xl">
+                        <Crown className="w-6 h-6 mr-3" />
+                        Configuración del Gran Premio Navideño
+                      </CardTitle>
+                      <CardDescription className="text-yellow-100 text-lg">
+                        Configure el premio especial para el cliente con más compras del año
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6 p-8">
+                      <div>
+                        <Label htmlFor="titulo" className="text-gray-700 font-semibold mb-2 block">
+                          👑 Título del Gran Premio
+                        </Label>
+                        <Input
+                          id="titulo"
+                          value={configuracion.premioNavidenoTitulo}
+                          onChange={(e) => setConfiguracion({...configuracion, premioNavidenoTitulo: e.target.value})}
+                          placeholder="Cena Navideña Completa"
+                          className="h-12 text-lg border-2 border-gray-300 focus:border-yellow-500"
+                        />
+                      </div>
+
+                      <div>
+                        <Label htmlFor="descripcion" className="text-gray-700 font-semibold mb-2 block">
+                          📝 Descripción del Gran Premio
+                        </Label>
+                        <Textarea
+                          id="descripcion"
+                          value={configuracion.premioNavidenoDesc}
+                          onChange={(e) => setConfiguracion({...configuracion, premioNavidenoDesc: e.target.value})}
+                          rows={4}
+                          placeholder="El cliente que acumule el mayor número de compras..."
+                          className="border-2 border-gray-300 focus:border-yellow-500"
+                        />
+                      </div>
+
+                      <div>
+                        <Label htmlFor="premiosIncluidos" className="text-gray-700 font-semibold mb-2 block">
+                          🎁 Premios Incluidos (separados por comas)
+                        </Label>
+                        <Textarea
+                          id="premiosIncluidos"
+                          value={configuracion.premiosIncluidos}
+                          onChange={(e) => setConfiguracion({...configuracion, premiosIncluidos: e.target.value})}
+                          rows={3}
+                          placeholder="Pavo Navideño Premium,Pernil Especial,Ensalada Premium..."
+                          className="border-2 border-gray-300 focus:border-yellow-500"
+                        />
+                      </div>
+
+                      <div>
+                        <Label htmlFor="fecha" className="text-gray-700 font-semibold mb-2 block">
+                          🗓️ Fecha de Entrega del Gran Premio
+                        </Label>
+                        <Input
+                          id="fecha"
+                          type="date"
+                          value={configuracion.fechaEntregaPremio.split('T')[0]}
+                          onChange={(e) => setConfiguracion({...configuracion, fechaEntregaPremio: e.target.value + 'T00:00:00.000Z'})}
+                          className="h-12 border-2 border-gray-300 focus:border-yellow-500"
+                        />
+                      </div>
+
+                      <Button 
+                        onClick={actualizarConfiguracion} 
+                        disabled={isLoading}
+                        className="bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 px-8 h-12 text-lg font-semibold w-full"
+                      >
+                        <Save className="w-5 h-5 mr-2" />
+                        {isLoading ? 'Guardando...' : '💾 Guardar Configuración'}
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </>
+              )}
+            </TabsContent>
+
+            {/* TAB COMPRAS */}
+            <TabsContent value="compras" className="space-y-6">
+              <Card className="shadow-xl border-0">
+                <CardHeader className="bg-gradient-to-r from-orange-600 to-orange-700 text-white rounded-t-lg">
+                  <CardTitle className="flex items-center text-2xl">
+                    <FileText className="w-6 h-6 mr-3" />
+                    Sistema de Compras y Ranking
+                  </CardTitle>
+                  <CardDescription className="text-orange-100 text-lg">
+                    Módulo de gestión avanzada de compras y ranking de clientes
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="p-12">
+                  <div className="text-center">
+                    <div className="bg-gradient-to-br from-orange-100 to-yellow-100 rounded-2xl p-8 mb-8">
+                      <FileText className="w-20 h-20 text-orange-500 mx-auto mb-6" />
+                      <h3 className="text-2xl font-bold text-gray-800 mb-4">
+                        📊 Módulo de Análisis Avanzado
+                      </h3>
+                      <p className="text-lg text-gray-600 mb-6 leading-relaxed">
+                        Sistema completo de gestión de compras, análisis de clientes, rankings automáticos, 
+                        reportes detallados, estadísticas en tiempo real y herramientas de seguimiento.
+                      </p>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div className="bg-white p-4 rounded-xl shadow-lg">
+                          <h4 className="font-bold text-gray-800 mb-2">📈 Análisis de Ventas</h4>
+                          <p className="text-sm text-gray-600">Reportes detallados de todas las compras registradas</p>
+                        </div>
+                        <div className="bg-white p-4 rounded-xl shadow-lg">
+                          <h4 className="font-bold text-gray-800 mb-2">🏆 Ranking de Clientes</h4>
+                          <p className="text-sm text-gray-600">Sistema automático de puntuación y clasificación</p>
+                        </div>
+                        <div className="bg-white p-4 rounded-xl shadow-lg">
+                          <h4 className="font-bold text-gray-800 mb-2">📊 Estadísticas</h4>
+                          <p className="text-sm text-gray-600">Gráficos y métricas en tiempo real</p>
+                        </div>
+                      </div>
+                      <Alert className="border-blue-200 bg-blue-50 text-left">
+                        <AlertTriangle className="h-5 w-5 text-blue-600" />
+                        <AlertDescription className="text-blue-800">
+                          <strong>🚀 Próximamente disponible:</strong> Este módulo estará listo en la próxima actualización 
+                          del sistema. Incluirá herramientas completas de análisis, exportación de datos, y gestión 
+                          automatizada del gran premio navideño.
+                        </AlertDescription>
+                      </Alert>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </motion.div>
+      </div>
+
+      {/* Dialog para editar producto */}
+      <Dialog open={dialogEditOpen} onOpenChange={setDialogEditOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <Edit3 className="w-5 h-5 mr-2" />
+              Editar Producto
+            </DialogTitle>
+            <DialogDescription>
+              Modifique los detalles del producto en la ruleta
+            </DialogDescription>
+          </DialogHeader>
+          {productoEditando && (
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="edit-nombre">Nombre del Producto</Label>
+                <Input
+                  id="edit-nombre"
+                  value={productoEditando.nombre}
+                  onChange={(e) => setProductoEditando({...productoEditando, nombre: e.target.value})}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-tipo">Tipo</Label>
+                <Select
+                  value={productoEditando.tipo}
+                  onValueChange={(value: any) => setProductoEditando({...productoEditando, tipo: value})}
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="PRODUCTO">Producto</SelectItem>
+                    <SelectItem value="DESCUENTO">Descuento</SelectItem>
+                    <SelectItem value="CUPON">Cupón</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="edit-descripcion">Descripción</Label>
+                <Textarea
+                  id="edit-descripcion"
+                  value={productoEditando.descripcion || ''}
+                  onChange={(e) => setProductoEditando({...productoEditando, descripcion: e.target.value})}
+                  className="mt-1"
+                  rows={3}
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-probabilidad">Probabilidad</Label>
+                <Input
+                  id="edit-probabilidad"
+                  type="number"
+                  step="0.1"
+                  min="0.1"
+                  max="5.0"
+                  value={productoEditando.probabilidad}
+                  onChange={(e) => setProductoEditando({...productoEditando, probabilidad: parseFloat(e.target.value) || 1.0})}
+                  className="mt-1"
+                />
+              </div>
+              <div className="flex space-x-3 pt-4">
+                <Button 
+                  onClick={guardarEdicionProducto} 
+                  disabled={isLoading}
+                  className="flex-1 bg-green-600 hover:bg-green-700"
+                >
+                  <Save className="w-4 h-4 mr-2" />
+                  Guardar Cambios
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={() => setDialogEditOpen(false)}
+                  className="flex-1"
+                >
+                  Cancelar
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
